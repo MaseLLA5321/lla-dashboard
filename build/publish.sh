@@ -8,9 +8,9 @@ SRC="$1"; DATA="$2"; TMP="$(mktemp -d)"
 : "${STATICRYPT_PASSWORD:?set STATICRYPT_PASSWORD}"
 node "$REPO/build/build.mjs" "$SRC" "$DATA" "$TMP/plain/index.html"
 cd "$REPO"
-staticrypt "$TMP/plain/index.html" -c .staticrypt.json -d "$TMP/enc" --remember 90 \
-  --template-title "Performance" --template-instructions "Enter the password to view." --template-button "Open" \
-  --template-placeholder "Password" --template-color-primary "#1d1d1b" --template-color-secondary "#f6f5f2" --template-error "Wrong password"
+staticrypt "$TMP/plain/index.html" -c .staticrypt.json -t build/password_template.html -d "$TMP/enc" --remember 90 \
+  --template-title "LLA Stats" --template-instructions "Enter your password to open the dashboard." --template-button "Open" \
+  --template-placeholder "Password" --template-color-primary "#1c2d48" --template-color-secondary "#0f1b2d" --template-error "Wrong password"
 cp "$TMP/enc/index.html" "$REPO/index.html"
 rm -rf "$TMP"
 echo "index.html updated (encrypted)"

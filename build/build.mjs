@@ -44,9 +44,13 @@ const runtime = `
 
 const page = `<!doctype html>
 <html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="LLA Stats">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#f6f5f2" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#161615" media="(prefers-color-scheme: dark)">
 <meta name="robots" content="noindex, nofollow">
-<title>Performance</title>
+<title>LLA Stats</title>
 <style>
 :root{
   --color-bg:#f6f5f2;--color-panel:#ffffff;--color-fg:#1d1d1b;--color-fg-muted:#6b6a66;--color-border-line:#e2e0da;
@@ -70,12 +74,12 @@ const page = `<!doctype html>
   --c1:#6ea2ff;--c2:#f0a35e;--c3:#4cc38a;--c4:#a88bf0;color-scheme:dark;
 }}
 html,body{margin:0;background:var(--color-bg);color:var(--color-fg);}
-body{padding:20px 16px 40px;}
+body{padding:max(20px, calc(env(safe-area-inset-top) + 8px)) max(16px, env(safe-area-inset-right)) max(40px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));}
 #dash-root{max-width:1280px;margin:0 auto;}
 .dash-skeleton{color:transparent!important;background:var(--color-border-line);border-radius:6px;animation:pulse 1.2s ease-in-out infinite;}
 @keyframes pulse{50%{opacity:.5}}
 .built{max-width:1280px;margin:24px auto 0;font:12px var(--font-anthropic-sans);color:var(--color-fg-muted);}
-@media (max-width:600px){:root{--cds-font-size-title:23px}body{padding:14px 12px 32px}}
+@media (max-width:600px){:root{--cds-font-size-title:23px}body{padding:max(14px, calc(env(safe-area-inset-top) + 6px)) 12px max(32px, env(safe-area-inset-bottom))}}
 </style>
 <script>${d3src}</script>
 <script>${runtime}</script>
