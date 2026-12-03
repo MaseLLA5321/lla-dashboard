@@ -1,6 +1,7 @@
 // Builds the standalone dashboard page (unencrypted) from the dashboard source and CSV data.
 // Usage: node build/build.mjs <dashboard index.html fragment> <data dir> <out file>
 // The data dir must hold: calls_2026.csv gsc_daily_2026.csv sites.csv deployments_2026.csv gsc_pages_12mo.csv forms_2026.csv
+// and optionally gsc_quality_weekly.csv (ranking-quality measures; built by build/build_rq.py from query-level Search Console data)
 // NEVER commit the data dir or the unencrypted output; only the staticrypt-encrypted index.html goes in the repo.
 import fs from 'fs';
 import path from 'path';
@@ -10,9 +11,14 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const [, , srcFile, dataDir, outFile] = process.argv;
 if (!srcFile || !dataDir || !outFile) { console.error('usage: node build.mjs <index.html> <dataDir> <out>'); process.exit(1); }
 
-const files = { calls: 'calls_2026.csv', gsc: 'gsc_daily_2026.csv', sites: 'sites.csv', deployments: 'deployments_2026.csv', gsc_pages: 'gsc_pages_12mo.csv', forms: 'forms_2026.csv' };
+const files = { calls: 'calls_2026.csv', gsc: 'gsc_daily_2026.csv', sites: 'sites.csv', deployments: 'deployments_2026.csv', gsc_pages: 'gsc_pages_12mo.csv', forms: 'forms_2026.csv', gsc_quality: 'gsc_quality_weekly.csv' };
+const optional = new Set(['gsc_quality']);
 const raw = {};
-for (const [k, f] of Object.entries(files)) raw[k] = fs.readFileSync(path.join(dataDir, f), 'utf8');
+for (const [k, f] of Object.entries(files)) {
+  const p = path.join(dataDir, f);
+  if (!fs.existsSync(p) && optional.has(k)) { raw[k] = 'domain,week,impressions,p1_impressions,t20_impressions,t20_pos_sum,cw_weight,cw_pos_sum,terms\n'; continue; }
+  raw[k] = fs.readFileSync(p, 'utf8');
+}
 
 const fragment = fs.readFileSync(srcFile, 'utf8');
 const d3src = fs.readFileSync(path.join(here, 'vendor', 'd3.min.js'), 'utf8');
