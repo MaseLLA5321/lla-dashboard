@@ -1,6 +1,9 @@
 """Build the core / broad search-term dataset for the gutter dashboard.
 
 Usage: python3 build_core.py OUT_DIR windsor_result.json [more.json ...]
+       python3 build_core.py --update EXISTING_gsc_core_weekly.csv OUT_DIR windsor_result.json [...]
+With --update the term list is taken from the existing file (so it never changes), weeks in the new
+pulls replace the same weeks in the existing file, and all other weeks are kept.
 Each input is a Windsor get_data result (JSON with a "data" list of rows:
 account_id, year_week_iso, query, impressions, position), or a text file containing one.
 
@@ -82,6 +85,30 @@ def load(path):
     return json.loads(s[s.index('{'):s.rindex('}') + 1])['data']
 
 
+def update(existing, out, paths):
+    old = list(csv.DictReader(open(existing)))
+    listed = {(r['domain'], r['group'], r['term']) for r in old}
+    agg = collections.defaultdict(lambda: [0.0, 0.0])
+    for p in paths:
+        for r in load(p):
+            dom = r['account_id'].replace('sc-domain:', '')
+            q = ' '.join(str(r['query']).lower().split())
+            g = classify(dom, q)
+            if not g or (dom, g, q) not in listed or not r['impressions']:
+                continue
+            a = agg[(dom, monday(r['year_week_iso']).isoformat(), g, q)]
+            a[0] += r['impressions']; a[1] += r['impressions'] * r['position']
+    new_weeks = {k[1] for k in agg}
+    pulled = {k[0] for k in agg}  # only replace weeks for sites that are in the new pulls
+    rows = [[r['domain'], r['week'], r['group'], r['term'], int(float(r['impressions'])), float(r['position'])] for r in old if not (r['week'] in new_weeks and r['domain'] in pulled)]
+    rows += [[d, w, g, q, int(i), round(ps / i, 2)] for (d, w, g, q), (i, ps) in agg.items()]
+    rows.sort()
+    os.makedirs(out, exist_ok=True)
+    with open(os.path.join(out, 'gsc_core_weekly.csv'), 'w', newline='') as f:
+        w = csv.writer(f, lineterminator='\n'); w.writerow(['domain', 'week', 'group', 'term', 'impressions', 'position']); w.writerows(rows)
+    print(len(listed), 'terms kept;', len(pulled), 'sites;', len(new_weeks), 'weeks replaced:', min(new_weeks), 'to', max(new_weeks))
+
+
 def main(out, paths):
     agg = collections.defaultdict(lambda: [0.0, 0.0])
     for p in paths:
@@ -123,4 +150,7 @@ def main(out, paths):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1], sys.argv[2:])
+    if sys.argv[1] == '--update':
+        update(sys.argv[2], sys.argv[3], sys.argv[4:])
+    else:
+        main(sys.argv[1], sys.argv[2:])
